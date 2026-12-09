@@ -106,7 +106,7 @@ public final class Engine {
         if (pick != null) {
             launch(mc, pick, 0);
         } else if (skippedPest != null) {
-            status(mc, skippedPest.name + ": no pest seen yet");
+            status(mc, skippedPest.name + ": no new pest to go to");
         }
     }
 
@@ -430,9 +430,9 @@ public final class Engine {
             }
             String out = text.replace("{n}", value);
             if (out.contains("{pestplot}")) {
-                int p = PestTracker.plot();
+                int p = PestTracker.take(); // going there counts it as handled
                 if (p < 0) {
-                    throw new PestTracker.NoPest("no pest seen yet");
+                    throw new PestTracker.NoPest("no new pest to go to");
                 }
                 out = out.replace("{pestplot}", String.valueOf(p));
             }

@@ -1,11 +1,13 @@
 package dev.skyseq;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Remembers the plot where pests last spawned, read from chat:
+ * Remembers the plots where pests spawned and have not been visited yet, read from chat:
  * "YUCK! 6  Pest have spawned in Plot - 7!"  ->  plot 7.
  * Used through the {pestplot} variable. No Minecraft classes here so it can be tested on its own.
  */
@@ -23,7 +25,8 @@ public final class PestTracker {
             "^(?<before>[^\\n]*?)\\bPests?\\b.*?\\b(?:spawn\\w*|appear\\w*)\\b.*?\\bPlot\\s*-?\\s*(?<plot>\\d+)",
             Pattern.CASE_INSENSITIVE);
 
-    private static int plot = -1;
+    /** Plots with a spawn you have not teleported to yet, oldest first. Going there removes it. */
+    private static final List<Integer> pending = new ArrayList<>();
     private static String lastUnreadable = "";
 
     private PestTracker() {
@@ -39,7 +42,12 @@ public final class PestTracker {
         String t = text.trim();
         Matcher m = SPAWN.matcher(t);
         if (m.find() && m.group("before").indexOf(':') < 0) {
-            plot = Integer.parseInt(m.group("plot"));
+            int p = Integer.parseInt(m.group("plot"));
+            pending.remove(Integer.valueOf(p)); // a repeat spawn there moves it to the front of the queue
+            pending.add(p);
+            while (pending.size() > 8) {
+                pending.remove(0);
+            }
             return Result.READ;
         }
         // Mentions pests but we could not get a plot out of it: report each distinct line once.
@@ -50,12 +58,22 @@ public final class PestTracker {
         return Result.IGNORED;
     }
 
-    /** Plot of the most recent pest spawn, or -1 if none seen yet. */
+    /** Newest plot with a spawn not yet visited, or -1 if there is none (nothing to teleport to). */
     public static synchronized int plot() {
-        return plot;
+        return pending.isEmpty() ? -1 : pending.get(pending.size() - 1);
+    }
+
+    /** Same as plot(), but marks it as handled: a second press will not go there again. */
+    public static synchronized int take() {
+        return pending.isEmpty() ? -1 : pending.remove(pending.size() - 1);
+    }
+
+    /** How many plots are still waiting. */
+    public static synchronized int waiting() {
+        return pending.size();
     }
 
     public static synchronized void reset() {
-        plot = -1;
+        pending.clear();
     }
 }
