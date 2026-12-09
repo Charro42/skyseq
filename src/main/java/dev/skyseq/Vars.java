@@ -31,7 +31,7 @@ public final class Vars {
     private Vars() {
     }
 
-    public static String resolve(String text, String n, List<Crop> crops) {
+    public static String resolve(String text, String n, List<Crop> crops, String current) {
         if (text == null) {
             return "";
         }
@@ -40,7 +40,7 @@ public final class Vars {
             return out;
         }
 
-        out = NAMED_PLOT.matcher(out).replaceAll(r -> String.valueOf(plotOf(crops, r.group(1)).plot));
+        out = NAMED_PLOT.matcher(out).replaceAll(r -> String.valueOf(plotOf(crops, r.group(1), null).plot));
 
         out = sub(out, "pestplot", PestTracker.lastPlot(), "no pest seen yet");
         out = sub(out, "pestplot2", PestTracker.previousPlot(), "no second pest plot yet");
@@ -49,7 +49,7 @@ public final class Vars {
         out = sub(out, "pesttotal", PestTracker.total(), "");
 
         if (out.contains("{plot}") || out.contains("{crop}")) {
-            Crop c = plotOf(crops, n);
+            Crop c = plotOf(crops, n, current);
             out = out.replace("{plot}", String.valueOf(c.plot)).replace("{crop}", c.name);
         }
         return out;
@@ -66,18 +66,36 @@ public final class Vars {
         return s.replace(key, String.valueOf(value));
     }
 
-    private static Crop plotOf(List<Crop> crops, String name) {
+    private static Crop find(List<Crop> crops, String name) {
         String want = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
-        if (crops != null) {
+        if (crops != null && !want.isEmpty()) {
             for (Crop c : crops) {
                 if (c.name != null && c.name.trim().toLowerCase(Locale.ROOT).equals(want)) {
-                    if (c.plot < 0) {
-                        throw new Missing("no plot number set for \"" + c.name.trim() + "\"");
-                    }
                     return c;
                 }
             }
         }
-        throw new Missing("no crop called \"" + (name == null ? "" : name.trim()) + "\" in the Garden table");
+        return null;
+    }
+
+    /** The crop called "name"; if there is none, the current crop (when given). */
+    private static Crop plotOf(List<Crop> crops, String name, String current) {
+        Crop c = find(crops, name);
+        if (c == null && current != null) {
+            c = find(crops, current);
+        }
+        if (c == null) {
+            String shown = name == null ? "" : name.trim();
+            if (current != null) {
+                throw new Missing(shown.isEmpty()
+                        ? "no current crop - add one in the Garden screen"
+                        : "no crop called \"" + shown + "\" and no current crop set");
+            }
+            throw new Missing("no crop called \"" + shown + "\" in the Garden table");
+        }
+        if (c.plot < 0) {
+            throw new Missing("no plot number set for \"" + c.name.trim() + "\"");
+        }
+        return c;
     }
 }

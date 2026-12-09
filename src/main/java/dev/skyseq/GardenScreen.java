@@ -28,7 +28,35 @@ public final class GardenScreen extends Screen {
         this.addRenderableWidget(new StringWidget(left, 20, cw, 9,
                 Component.literal(PestTracker.describe()).withStyle(ChatFormatting.YELLOW), this.font));
 
-        int headY = 34;
+        // Current crop (click to switch) and the teleport command, side by side.
+        int halfW = (cw - 4) / 2;
+        this.addRenderableWidget(new StringWidget(left, 33, halfW, 9, Component.literal("Current crop (click to switch)"), this.font));
+        this.addRenderableWidget(new StringWidget(left + halfW + 4, 33, halfW, 9, Component.literal("Teleport command"), this.font));
+        String cropLabel;
+        if (Config.crops.isEmpty()) {
+            cropLabel = "(add a crop below)";
+        } else {
+            Crop cur = Config.crops.get(Math.floorMod(Config.currentCrop, Config.crops.size()));
+            cropLabel = (cur.name == null || cur.name.isBlank() ? "(unnamed)" : cur.name)
+                    + (cur.plot >= 0 ? "  - plot " + cur.plot : "  - no plot");
+        }
+        Button cropButton = Button.builder(Component.literal(cropLabel).withStyle(ChatFormatting.GREEN), b -> {
+            if (!Config.crops.isEmpty()) {
+                Config.currentCrop = (Math.floorMod(Config.currentCrop, Config.crops.size()) + 1) % Config.crops.size();
+                Config.save();
+            }
+            this.rebuildWidgets();
+        }).bounds(left, 43, halfW, 20).build();
+        cropButton.active = !Config.crops.isEmpty();
+        this.addRenderableWidget(cropButton);
+        EditBox tp = new EditBox(this.font, left + halfW + 4, 43, halfW, 20, Component.literal("Teleport command"));
+        tp.setMaxLength(60);
+        tp.setHint(Component.literal("/dp2 plot {plot}"));
+        tp.setValue(Config.tpCommand == null ? "" : Config.tpCommand);
+        tp.setResponder(v -> Config.tpCommand = v);
+        this.addRenderableWidget(tp);
+
+        int headY = 68;
         int plotW = 54;
         int xW = 24;
         int nameW = cw - plotW - xW - 8;
@@ -37,7 +65,7 @@ public final class GardenScreen extends Screen {
 
         int rowsTop = headY + 11;
         int rowH = 23;
-        int perPage = Math.max(1, (this.height - 102 - rowsTop) / rowH);
+        int perPage = Math.max(1, (this.height - 90 - rowsTop) / rowH);
         int count = Config.crops.size();
         int pages = Math.max(1, (count + perPage - 1) / perPage);
         page = Mth.clamp(page, 0, pages - 1);
@@ -72,11 +100,8 @@ public final class GardenScreen extends Screen {
         }
 
         // Short help
-        int helpY = this.height - 98;
-        this.addRenderableWidget(new StringWidget(left, helpY, cw, 9,
-                Component.literal("Use {plot} in a Cycle keybind whose values are crop names, or {plot:carrot}."), this.font));
-        this.addRenderableWidget(new StringWidget(left, helpY + 11, cw, 9,
-                Component.literal("Pests: {pestplot} {pestplot2} {pestcount} {pestmost} {pesttotal}"), this.font));
+        this.addRenderableWidget(new StringWidget(left, this.height - 86, cw, 9,
+                Component.literal("Keybind steps: Go to pest plot / Go to crop plot / Next crop"), this.font));
 
         // Pager
         int pagerY = this.height - 74;

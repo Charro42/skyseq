@@ -26,13 +26,14 @@ public final class StepTypeScreen extends Screen {
         this.addRenderableWidget(new StringWidget(left, 10, cw, 9, this.title, this.font));
 
         Step.Type[] types = Step.Type.values();
-        int rowH = Mth.clamp((this.height - 30 - 34) / types.length, 21, 26);
+        int rowH = Mth.clamp((this.height - 30 - 34) / types.length, 16, 26);
+        int btnH = Math.min(20, rowH - 2);
         for (int i = 0; i < types.length; i++) {
             Step.Type type = types[i];
             this.addRenderableWidget(Button.builder(Component.literal(type.label + "  -  " + type.help), b -> {
                 this.minecraft.setScreenAndShow(parent);
                 onPick.accept(type);
-            }).bounds(left, 26 + i * rowH, cw, 20).build());
+            }).bounds(left, 26 + i * rowH, cw, btnH).build());
         }
         this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.onClose())
                 .bounds(left, this.height - 26, cw, 20).build());

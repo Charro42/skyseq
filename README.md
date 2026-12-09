@@ -81,23 +81,18 @@ Note: holding keys for long periods (for example farming) can be against Hypixel
 
 ## Garden: pest plots and crop plots
 
-**Pest tracking.** The mod reads Garden chat lines such as `YUCK! 6  Pest have spawned in Plot - 7!` and remembers the plot.
-Put these in any Command / Press key / Click / Run step:
+Three ready-made keybinds are added on first launch (they have no key yet: open one, click **Trigger**, press a key):
 
-| Variable | Value |
-|---|---|
-| `{pestplot}` | plot of the most recent pest spawn |
-| `{pestplot2}` | the different plot before that |
-| `{pestcount}` | how many pests the last message announced |
-| `{pestmost}` | plot with the most pests counted so far |
-| `{pesttotal}` | pests counted in total |
+- **Garden: go to pest plot** - teleports to the plot where pests last spawned (read from chat lines such as
+  `YUCK! 6  Pest have spawned in Plot - 7!`). If no pest has been seen yet it stops and says so.
+- **Garden: go to crop plot** - teleports to the plot of the *current crop*.
+- **Garden: next crop** - switches the current crop to the next one in the table and shows it above the hotbar.
 
-Example: a keybind with one Command step `/dp2 plot {pestplot}`.
-If nothing has been seen yet, the keybind stops and shows a "no pest seen yet" message instead of running.
-`{pestmost}` and `{pesttotal}` only count spawns, because pests being killed is not read from chat, so use
-**Garden -> Reset pest memory** when they drift. All pest memory also clears when you leave the server.
+Open **Garden** on the main screen to set the crop table (name + plot, e.g. carrot = 7, wheat = 23), see or change the
+current crop, and set the teleport command (default `/dp2 plot {plot}`; `{plot}` becomes the number).
+You can also add these as steps in any keybind: **Go to pest plot**, **Go to crop plot**, **Next crop**.
 
-**Crop table.** Open **Garden** on the main screen and list each crop and its plot (for example `carrot` = 7, `wheat` = 23).
-Make a **Cycle** keybind whose cycle values are the crop names (`carrot,wheat`) and use `{plot}` in its steps
-(`/dp2 plot {plot}`); `{crop}` is the crop name. Or write `{plot:carrot}` anywhere to name a crop directly.
-Change a plot number once in the table and every keybind follows.
+Advanced: variables work in any Command step text: `{pestplot}`, `{pestplot2}`, `{pestcount}`, `{pestmost}`, `{pesttotal}`,
+`{plot}` / `{crop}` (the crop named by the cycle value, else the current crop) and `{plot:carrot}`.
+`{pestmost}` / `{pesttotal}` only count spawns (clears are not read from chat); **Garden -> Reset pest memory** clears them,
+and they also clear when you leave the server.

@@ -29,7 +29,27 @@ public final class Config {
     /** Garden table: crop name -> plot number. Used by {plot} / {crop} / {plot:name}. */
     public static List<Crop> crops = defaultCrops();
 
+    /** The crop "Go to crop plot" uses. Index into crops; changed by the "Next crop" step or the Garden screen. */
+    public static int currentCrop = 0;
+    /** What "Go to pest plot" / "Go to crop plot" type. {plot} is replaced by the plot number. */
+    public static String tpCommand = "/dp2 plot {plot}";
+
+    public static String teleportCommand() {
+        return tpCommand == null || tpCommand.isBlank() ? "/dp2 plot {plot}" : tpCommand;
+    }
+
+    /** Name of the current crop, or "" when the table is empty. */
+    public static String currentCropName() {
+        if (crops == null || crops.isEmpty()) {
+            return "";
+        }
+        Crop c = crops.get(Math.floorMod(currentCrop, crops.size()));
+        return c.name == null ? "" : c.name;
+    }
+
     private static final class Data {
+        int currentCrop = 0;
+        String tpCommand = null;
         boolean enabled = true;
         boolean strictMode = false;
         boolean showStatus = true;
@@ -65,7 +85,13 @@ public final class Config {
             showStatus = d.showStatus;
             waitTimeoutMs = d.waitTimeoutMs <= 0 ? 4000 : d.waitTimeoutMs;
             macros = d.macros != null ? d.macros : new ArrayList<>();
+            if (d.tpCommand == null) {
+                // First launch after the keybind update: add the ready-made Garden keybinds once (no key set yet).
+                macros.addAll(gardenMacros());
+            }
             crops = d.crops != null ? d.crops : defaultCrops();
+            currentCrop = d.currentCrop;
+            tpCommand = d.tpCommand != null ? d.tpCommand : "/dp2 plot {plot}";
             crops.removeIf(c -> c == null);
             for (Crop c : crops) {
                 if (c.name == null) {
@@ -111,6 +137,8 @@ public final class Config {
         d.waitTimeoutMs = waitTimeoutMs;
         d.macros = macros;
         d.crops = crops;
+        d.currentCrop = currentCrop;
+        d.tpCommand = tpCommand;
         try {
             Files.createDirectories(FILE.getParent());
             Path tmp = FILE.resolveSibling("skyseq.json.tmp");
@@ -140,6 +168,23 @@ public final class Config {
         m.steps.add(new Step(Step.Type.ESCAPE, "", 0));
         List<Macro> list = new ArrayList<>();
         list.add(m);
+        list.addAll(gardenMacros());
         return list;
+    }
+
+    /** Ready-made Garden keybinds. They have no key yet: open one and click Trigger to pick it. */
+    private static List<Macro> gardenMacros() {
+        List<Macro> list = new ArrayList<>();
+        list.add(gardenMacro("Garden: go to pest plot", Step.Type.GO_PEST));
+        list.add(gardenMacro("Garden: go to crop plot", Step.Type.GO_CROP));
+        list.add(gardenMacro("Garden: next crop", Step.Type.NEXT_CROP));
+        return list;
+    }
+
+    private static Macro gardenMacro(String name, Step.Type type) {
+        Macro m = new Macro();
+        m.name = name;
+        m.steps.add(new Step(type, "", 150));
+        return m;
     }
 }

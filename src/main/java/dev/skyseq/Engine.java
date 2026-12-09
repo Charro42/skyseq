@@ -335,16 +335,34 @@ public final class Engine {
             // stop the whole keybind instead of running later steps from the wrong place.
             String text = "";
             if (s.type == Step.Type.COMMAND || s.type == Step.Type.KEY
-                    || s.type == Step.Type.CLICK || s.type == Step.Type.RUN) {
+                    || s.type == Step.Type.CLICK || s.type == Step.Type.RUN
+                    || s.type == Step.Type.GO_PEST || s.type == Step.Type.GO_CROP) {
                 try {
-                    text = resolve(s.text);
+                    if (s.type == Step.Type.GO_PEST) {
+                        text = resolve(Config.teleportCommand().replace("{plot}", "{pestplot}"));
+                    } else if (s.type == Step.Type.GO_CROP) {
+                        // Always the current crop, even inside a Cycle keybind.
+                        text = Vars.resolve(Config.teleportCommand(), "", Config.crops, Config.currentCropName());
+                    } else {
+                        text = resolve(s.text);
+                    }
                 } catch (Vars.Missing missing) {
                     abort(mc, missing.getMessage());
                     return;
                 }
             }
             switch (s.type) {
-                case COMMAND -> sendText(mc, text);
+                case COMMAND, GO_PEST, GO_CROP -> sendText(mc, text);
+                case NEXT_CROP -> {
+                    if (Config.crops.isEmpty()) {
+                        abort(mc, "no crops in the Garden table");
+                        return;
+                    }
+                    Config.currentCrop = (Math.floorMod(Config.currentCrop, Config.crops.size()) + 1) % Config.crops.size();
+                    Config.save();
+                    Crop now1 = Config.crops.get(Config.currentCrop);
+                    status(mc, "Crop: " + now1.name + (now1.plot >= 0 ? " (plot " + now1.plot + ")" : " (no plot set)"));
+                }
                 case KEY -> pressKey(mc, Keys.parseKey(text));
                 case CLICK -> click(mc, Keys.parseMouse(text));
                 case ESCAPE -> {
@@ -412,7 +430,7 @@ public final class Engine {
         }
 
         private String resolve(String text) {
-            return Vars.resolve(text, value, Config.crops);
+            return Vars.resolve(text, value, Config.crops, Config.currentCropName());
         }
     }
 
