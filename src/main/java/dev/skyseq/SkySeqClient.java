@@ -14,9 +14,8 @@ public final class SkySeqClient implements ClientModInitializer {
 
         // Garden pests: read "... Pest have spawned in Plot - 7!" from chat (not the action bar).
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (!overlay) {
-                PestTracker.onMessage(message.getString());
-            }
+            // Overlay (action bar) lines are read too, in case Hypixel shows the pest alert there.
+            PestTracker.onMessage(message.getString());
         });
         // Forget pest plots when you leave the server.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PestTracker.reset());

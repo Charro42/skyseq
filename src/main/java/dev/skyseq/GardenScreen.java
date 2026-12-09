@@ -65,7 +65,7 @@ public final class GardenScreen extends Screen {
 
         int rowsTop = headY + 11;
         int rowH = 23;
-        int perPage = Math.max(1, (this.height - 90 - rowsTop) / rowH);
+        int perPage = Math.max(1, (this.height - 104 - rowsTop) / rowH);
         int count = Config.crops.size();
         int pages = Math.max(1, (count + perPage - 1) / perPage);
         page = Mth.clamp(page, 0, pages - 1);
@@ -100,8 +100,15 @@ public final class GardenScreen extends Screen {
         }
 
         // Short help
-        this.addRenderableWidget(new StringWidget(left, this.height - 86, cw, 9,
-                Component.literal("Keybind steps: Go to pest plot / Go to crop plot / Next crop"), this.font));
+        String seen = PestTracker.lastPestLine();
+        int maxChars = Math.max(20, cw / 6);
+        if (seen.length() > maxChars) {
+            seen = seen.substring(0, maxChars - 3) + "...";
+        }
+        this.addRenderableWidget(new StringWidget(left, this.height - 100, cw, 9,
+                Component.literal("Chat lines read: " + PestTracker.linesRead()), this.font));
+        this.addRenderableWidget(new StringWidget(left, this.height - 89, cw, 9,
+                Component.literal("Last pest line: " + seen), this.font));
 
         // Pager
         int pagerY = this.height - 74;

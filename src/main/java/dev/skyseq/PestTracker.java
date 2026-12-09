@@ -12,12 +12,17 @@ import java.util.regex.Pattern;
  */
 public final class PestTracker {
 
-    // Anchored at the start so a player typing the same words in chat ("Name: ...") is ignored.
-    // The first word ("YUCK!", and whatever other exclamations Hypixel uses) is optional and not checked.
+    // Loose on purpose: any line with "Pest(s)", then "spawn.../appear...", then "Plot - N". The number just before "Pest" is the count
+    // (1 if there is none). Player chat ("Name: ...") is ignored by checking for a ':' before the word Pest.
     private static final Pattern SPAWN = Pattern.compile(
-            "^\\s*(?:[A-Za-z]+!\\s*)?(?:(\\d+)|an?)\\s+Pests?\\s+(?:have|has)\\s+(?:spawned|appeared)"
-                    + "\\s+in\\s+(?:the\\s+)?Plot\\s*-?\\s*(\\d+)",
+            "^(?<before>[^\\n]*?)\\bPests?\\b.*?\\b(?:spawn\\w*|appear\\w*)\\b.*?\\bPlot\\s*-?\\s*(?<plot>\\d+)",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern COUNT = Pattern.compile("(\\d+)\\s*$");
+
+    /** For the debug readout on the Garden screen. */
+    private static int linesRead = 0;
+    private static String lastPestLine = "";
+    private static boolean lastPestLineMatched = false;
 
     private static int last = -1;
     private static int lastCount = -1;
@@ -33,12 +38,20 @@ public final class PestTracker {
         if (plainText == null) {
             return false;
         }
-        Matcher m = SPAWN.matcher(plainText);
-        if (!m.find()) {
+        linesRead++;
+        boolean mentionsPest = plainText.toLowerCase(java.util.Locale.ROOT).contains("pest");
+        Matcher m = SPAWN.matcher(plainText.trim());
+        boolean ok = m.find() && m.group("before").indexOf(':') < 0;
+        if (mentionsPest) {
+            lastPestLine = plainText.trim();
+            lastPestLineMatched = ok;
+        }
+        if (!ok) {
             return false;
         }
-        int count = m.group(1) != null ? Integer.parseInt(m.group(1)) : 1;
-        int plot = Integer.parseInt(m.group(2));
+        Matcher c = COUNT.matcher(m.group("before").trim());
+        int count = c.find() ? Integer.parseInt(c.group(1)) : 1;
+        int plot = Integer.parseInt(m.group("plot"));
         if (plot != last) {
             previous = last;
             last = plot;
@@ -46,6 +59,15 @@ public final class PestTracker {
         lastCount = count;
         tally.merge(plot, count, Integer::sum);
         return true;
+    }
+
+    public static synchronized int linesRead() {
+        return linesRead;
+    }
+
+    /** The newest chat line that contained the word "pest", and whether we understood it. */
+    public static synchronized String lastPestLine() {
+        return lastPestLine.isEmpty() ? "(none yet)" : (lastPestLineMatched ? "[read OK] " : "[NOT understood] ") + lastPestLine;
     }
 
     public static synchronized void reset() {
