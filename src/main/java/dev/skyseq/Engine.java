@@ -76,6 +76,7 @@ public final class Engine {
         boolean allow = Config.enabled && mc.gui.screen() == null && active == null;
         long now = System.nanoTime();
         Macro pick = null;
+        Macro skippedPest = null;
         for (Macro m : Config.macros) {
             boolean down = m.enabled && m.code >= 0 && isDown(m);
             boolean pressed = down && !m.wasDown;
@@ -91,6 +92,12 @@ public final class Engine {
             if (restricted && !Area.matches(m.areas)) {
                 continue;
             }
+            // A keybind that needs {pestplot} steps aside while no pest has been seen, so another keybind
+            // on the same button (e.g. your loadout cycle) still runs instead of being blocked by it.
+            if (needsPest(m) && PestTracker.plot() < 0) {
+                skippedPest = m;
+                continue;
+            }
             // Area-restricted keybinds beat unrestricted ones on the same button; otherwise the one higher in the list wins.
             if (pick == null || (restricted && (pick.areas == null || pick.areas.isBlank()))) {
                 pick = m;
@@ -98,7 +105,20 @@ public final class Engine {
         }
         if (pick != null) {
             launch(mc, pick, 0);
+        } else if (skippedPest != null) {
+            status(mc, skippedPest.name + ": no pest seen yet");
         }
+    }
+
+    private static boolean needsPest(Macro m) {
+        if (m.steps != null) {
+            for (Step st : m.steps) {
+                if (st.text != null && st.text.contains("{pestplot}")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Starts a keybind: a hold toggles on, anything else runs its steps. depth counts chained "Run keybind" calls. */
