@@ -104,19 +104,15 @@ public final class MacroListScreen extends Screen {
 
         // Bottom row
         int bottomY = this.height - 26;
-        int bw = (cw - 8) / 3;
         this.addRenderableWidget(Button.builder(Component.literal("+ New keybind"), b -> {
             Macro m = new Macro();
             m.steps.add(new Step(Step.Type.COMMAND, "", 150));
             Config.macros.add(m);
             Config.save();
             this.minecraft.setScreenAndShow(new MacroEditScreen(this, m));
-        }).bounds(left, bottomY, bw, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Garden"),
-                b -> this.minecraft.setScreenAndShow(new GardenScreen(this)))
-                .bounds(left + bw + 4, bottomY, bw, 20).build());
+        }).bounds(left, bottomY, cw / 2 - 2, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(left + (bw + 4) * 2, bottomY, bw, 20).build());
+                .bounds(left + cw / 2 + 2, bottomY, cw / 2 - 2, 20).build());
     }
 
     private static String label(Macro m) {

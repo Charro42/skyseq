@@ -331,40 +331,11 @@ public final class Engine {
             }
 
             Step s = steps.get(index++);
-            // Fill in {n}, {pestplot}, {plot} ... once. If something has no value yet (e.g. no pest seen),
-            // stop the whole keybind instead of running later steps from the wrong place.
-            String text = "";
-            if (s.type == Step.Type.COMMAND || s.type == Step.Type.KEY
-                    || s.type == Step.Type.CLICK || s.type == Step.Type.RUN
-                    || s.type == Step.Type.GO_PEST || s.type == Step.Type.GO_CROP) {
-                try {
-                    if (s.type == Step.Type.GO_PEST) {
-                        text = resolve(Config.teleportCommand().replace("{plot}", "{pestplot}"));
-                    } else if (s.type == Step.Type.GO_CROP) {
-                        // Always the current crop, even inside a Cycle keybind.
-                        text = Vars.resolve(Config.teleportCommand(), "", Config.crops, Config.currentCropName());
-                    } else {
-                        text = resolve(s.text);
-                    }
-                } catch (Vars.Missing missing) {
-                    abort(mc, missing.getMessage());
-                    return;
-                }
-            }
+            try {
             switch (s.type) {
-                case COMMAND, GO_PEST, GO_CROP -> sendText(mc, text);
-                case NEXT_CROP -> {
-                    if (Config.crops.isEmpty()) {
-                        abort(mc, "no crops in the Garden table");
-                        return;
-                    }
-                    Config.currentCrop = (Math.floorMod(Config.currentCrop, Config.crops.size()) + 1) % Config.crops.size();
-                    Config.save();
-                    Crop now1 = Config.crops.get(Config.currentCrop);
-                    status(mc, "Crop: " + now1.name + (now1.plot >= 0 ? " (plot " + now1.plot + ")" : " (no plot set)"));
-                }
-                case KEY -> pressKey(mc, Keys.parseKey(text));
-                case CLICK -> click(mc, Keys.parseMouse(text));
+                case COMMAND -> sendText(mc, resolve(s.text));
+                case KEY -> pressKey(mc, Keys.parseKey(resolve(s.text)));
+                case CLICK -> click(mc, Keys.parseMouse(resolve(s.text)));
                 case ESCAPE -> {
                     if (mc.gui.screen() != null) {
                         mc.gui.screen().onClose();
@@ -373,7 +344,7 @@ public final class Engine {
                 case WAIT -> {
                 }
                 case RUN -> {
-                    String target = text.trim();
+                    String target = resolve(s.text).trim();
                     Macro t = findMacro(target, macro);
                     if (t == null) {
                         status(mc, macro.name + ": no other keybind called \"" + target + "\"");
@@ -395,6 +366,10 @@ public final class Engine {
                     deadline = now + ms(Config.waitTimeoutMs);
                     return;
                 }
+            }
+            } catch (PestTracker.NoPest e) {
+                abort(mc, e.getMessage());
+                return;
             }
             notBefore = now + ms(s.delayMs);
         }
@@ -430,7 +405,18 @@ public final class Engine {
         }
 
         private String resolve(String text) {
-            return Vars.resolve(text, value, Config.crops, Config.currentCropName());
+            if (text == null) {
+                return "";
+            }
+            String out = text.replace("{n}", value);
+            if (out.contains("{pestplot}")) {
+                int p = PestTracker.plot();
+                if (p < 0) {
+                    throw new PestTracker.NoPest("no pest seen yet");
+                }
+                out = out.replace("{pestplot}", String.valueOf(p));
+            }
+            return out;
         }
     }
 

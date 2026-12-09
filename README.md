@@ -78,21 +78,3 @@ Set a keybind's mode to **Hold**, type what to hold (`w`, `shift`, `h`, `left cl
 Press the trigger to start holding; press it again to let go. The hold also stops when you press any key that is not in the
 "Keys that do NOT stop the hold" list (default `w,a,s,d`), click a mouse button, open a menu, leave the world, or hit the time limit.
 Note: holding keys for long periods (for example farming) can be against Hypixel's rules, so use it sensibly.
-
-## Garden: pest plots and crop plots
-
-Three ready-made keybinds are added on first launch (they have no key yet: open one, click **Trigger**, press a key):
-
-- **Garden: go to pest plot** - teleports to the plot where pests last spawned (read from chat lines such as
-  `YUCK! 6  Pest have spawned in Plot - 7!`). If no pest has been seen yet it stops and says so.
-- **Garden: go to crop plot** - teleports to the plot of the *current crop*.
-- **Garden: next crop** - switches the current crop to the next one in the table and shows it above the hotbar.
-
-Open **Garden** on the main screen to set the crop table (name + plot, e.g. carrot = 7, wheat = 23), see or change the
-current crop, and set the teleport command (default `/dp2 plot {plot}`; `{plot}` becomes the number).
-You can also add these as steps in any keybind: **Go to pest plot**, **Go to crop plot**, **Next crop**.
-
-Advanced: variables work in any Command step text: `{pestplot}`, `{pestplot2}`, `{pestcount}`, `{pestmost}`, `{pesttotal}`,
-`{plot}` / `{crop}` (the crop named by the cycle value, else the current crop) and `{plot:carrot}`.
-`{pestmost}` / `{pesttotal}` only count spawns (clears are not read from chat); **Garden -> Reset pest memory** clears them,
-and they also clear when you leave the server.

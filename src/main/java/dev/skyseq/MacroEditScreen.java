@@ -387,10 +387,7 @@ public final class MacroEditScreen extends Screen {
 
     private static String hint(Step.Type type) {
         return switch (type) {
-            case GO_PEST -> "nothing to type - uses Garden screen";
-            case GO_CROP -> "nothing to type - uses Garden screen";
-            case NEXT_CROP -> "nothing to type - uses Garden screen";
-            case COMMAND -> "/cmd or chat, {pestplot} {plot}";
+            case COMMAND -> "/command or chat, {pestplot}";
             case KEY -> "1, E, F5, space, {n}";
             case CLICK -> "left, right, middle, 4, 5";
             case WAIT_OPEN -> "menu title (optional)";

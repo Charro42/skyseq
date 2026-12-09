@@ -4,9 +4,6 @@ package dev.skyseq;
 public final class Step {
 
     public enum Type {
-        GO_PEST("Go to pest plot", "teleport to where pests last spawned"),
-        GO_CROP("Go to crop plot", "teleport to the current crop's plot"),
-        NEXT_CROP("Next crop", "switch to the next crop in the Garden table"),
         COMMAND("Command", "type a /command or chat message"),
         KEY("Press key", "press a keyboard key, e.g. 1 or E"),
         CLICK("Click", "click a mouse button at the cursor"),
