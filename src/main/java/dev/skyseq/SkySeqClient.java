@@ -2,6 +2,8 @@ package dev.skyseq;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 public final class SkySeqClient implements ClientModInitializer {
 
@@ -9,5 +11,14 @@ public final class SkySeqClient implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
         ClientTickEvents.END_CLIENT_TICK.register(Engine::tick);
+
+        // Garden pests: read "... Pest have spawned in Plot - 7!" from chat (not the action bar).
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                PestTracker.onMessage(message.getString());
+            }
+        });
+        // Forget pest plots when you leave the server.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PestTracker.reset());
     }
 }

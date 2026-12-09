@@ -26,6 +26,8 @@ public final class Config {
     /** How long a "Wait open/close" step waits before giving up. */
     public static int waitTimeoutMs = 4000;
     public static List<Macro> macros = new ArrayList<>();
+    /** Garden table: crop name -> plot number. Used by {plot} / {crop} / {plot:name}. */
+    public static List<Crop> crops = defaultCrops();
 
     private static final class Data {
         boolean enabled = true;
@@ -33,6 +35,15 @@ public final class Config {
         boolean showStatus = true;
         int waitTimeoutMs = 4000;
         List<Macro> macros = new ArrayList<>();
+        // null when the file was written by an older version, which keeps old configs loading unchanged.
+        List<Crop> crops = null;
+    }
+
+    private static List<Crop> defaultCrops() {
+        List<Crop> list = new ArrayList<>();
+        list.add(new Crop("carrot", 7));
+        list.add(new Crop("wheat", 23));
+        return list;
     }
 
     private Config() {
@@ -54,6 +65,13 @@ public final class Config {
             showStatus = d.showStatus;
             waitTimeoutMs = d.waitTimeoutMs <= 0 ? 4000 : d.waitTimeoutMs;
             macros = d.macros != null ? d.macros : new ArrayList<>();
+            crops = d.crops != null ? d.crops : defaultCrops();
+            crops.removeIf(c -> c == null);
+            for (Crop c : crops) {
+                if (c.name == null) {
+                    c.name = "";
+                }
+            }
             for (Macro m : macros) {
                 if (m.steps == null) {
                     m.steps = new ArrayList<>();
@@ -92,6 +110,7 @@ public final class Config {
         d.showStatus = showStatus;
         d.waitTimeoutMs = waitTimeoutMs;
         d.macros = macros;
+        d.crops = crops;
         try {
             Files.createDirectories(FILE.getParent());
             Path tmp = FILE.resolveSibling("skyseq.json.tmp");

@@ -387,7 +387,7 @@ public final class MacroEditScreen extends Screen {
 
     private static String hint(Step.Type type) {
         return switch (type) {
-            case COMMAND -> "/command or chat text";
+            case COMMAND -> "/cmd or chat, {pestplot} {plot}";
             case KEY -> "1, E, F5, space, {n}";
             case CLICK -> "left, right, middle, 4, 5";
             case WAIT_OPEN -> "menu title (optional)";

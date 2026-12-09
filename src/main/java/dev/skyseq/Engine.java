@@ -331,10 +331,22 @@ public final class Engine {
             }
 
             Step s = steps.get(index++);
+            // Fill in {n}, {pestplot}, {plot} ... once. If something has no value yet (e.g. no pest seen),
+            // stop the whole keybind instead of running later steps from the wrong place.
+            String text = "";
+            if (s.type == Step.Type.COMMAND || s.type == Step.Type.KEY
+                    || s.type == Step.Type.CLICK || s.type == Step.Type.RUN) {
+                try {
+                    text = resolve(s.text);
+                } catch (Vars.Missing missing) {
+                    abort(mc, missing.getMessage());
+                    return;
+                }
+            }
             switch (s.type) {
-                case COMMAND -> sendText(mc, resolve(s.text));
-                case KEY -> pressKey(mc, Keys.parseKey(resolve(s.text)));
-                case CLICK -> click(mc, Keys.parseMouse(resolve(s.text)));
+                case COMMAND -> sendText(mc, text);
+                case KEY -> pressKey(mc, Keys.parseKey(text));
+                case CLICK -> click(mc, Keys.parseMouse(text));
                 case ESCAPE -> {
                     if (mc.gui.screen() != null) {
                         mc.gui.screen().onClose();
@@ -343,7 +355,7 @@ public final class Engine {
                 case WAIT -> {
                 }
                 case RUN -> {
-                    String target = resolve(s.text).trim();
+                    String target = text.trim();
                     Macro t = findMacro(target, macro);
                     if (t == null) {
                         status(mc, macro.name + ": no other keybind called \"" + target + "\"");
@@ -400,7 +412,7 @@ public final class Engine {
         }
 
         private String resolve(String text) {
-            return text == null ? "" : text.replace("{n}", value);
+            return Vars.resolve(text, value, Config.crops);
         }
     }
 

@@ -78,3 +78,26 @@ Set a keybind's mode to **Hold**, type what to hold (`w`, `shift`, `h`, `left cl
 Press the trigger to start holding; press it again to let go. The hold also stops when you press any key that is not in the
 "Keys that do NOT stop the hold" list (default `w,a,s,d`), click a mouse button, open a menu, leave the world, or hit the time limit.
 Note: holding keys for long periods (for example farming) can be against Hypixel's rules, so use it sensibly.
+
+## Garden: pest plots and crop plots
+
+**Pest tracking.** The mod reads Garden chat lines such as `YUCK! 6  Pest have spawned in Plot - 7!` and remembers the plot.
+Put these in any Command / Press key / Click / Run step:
+
+| Variable | Value |
+|---|---|
+| `{pestplot}` | plot of the most recent pest spawn |
+| `{pestplot2}` | the different plot before that |
+| `{pestcount}` | how many pests the last message announced |
+| `{pestmost}` | plot with the most pests counted so far |
+| `{pesttotal}` | pests counted in total |
+
+Example: a keybind with one Command step `/dp2 plot {pestplot}`.
+If nothing has been seen yet, the keybind stops and shows a "no pest seen yet" message instead of running.
+`{pestmost}` and `{pesttotal}` only count spawns, because pests being killed is not read from chat, so use
+**Garden -> Reset pest memory** when they drift. All pest memory also clears when you leave the server.
+
+**Crop table.** Open **Garden** on the main screen and list each crop and its plot (for example `carrot` = 7, `wheat` = 23).
+Make a **Cycle** keybind whose cycle values are the crop names (`carrot,wheat`) and use `{plot}` in its steps
+(`/dp2 plot {plot}`); `{crop}` is the crop name. Or write `{plot:carrot}` anywhere to name a crop directly.
+Change a plot number once in the table and every keybind follows.
